@@ -164,7 +164,9 @@ td.l,th.l{text-align:left}td.ac{white-space:nowrap}td.ac .btn{margin-left:4px}
 .btn.btn-sm{flex:0 0 auto;white-space:nowrap;min-height:34px;padding:4px 12px;font-size:14px;font-weight:600}
 .empp .eadd{width:100%;margin-top:10px}
 .emt{margin:4px 0 10px}.empp{margin-top:2px}.empp .fgrid{margin-top:8px}
-.emr{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--ln);font-size:14px}.emr .x{min-height:0;height:34px;padding:0}
+.emr{display:grid;grid-template-columns:minmax(0,1fr) auto 40px 40px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--ln);font-size:14px}.emr .x,.emr .ed{min-height:0;height:34px;padding:0}
+.ert{width:100%;border-collapse:collapse;font-size:13px}.ert th,.ert td{border:1px solid var(--ln);padding:5px 4px;text-align:right;overflow-wrap:anywhere}.ert th:first-child,.ert td:first-child{text-align:left}.ert th{font-size:11.5px;color:var(--mu)}.ert td:last-child{font-weight:700;color:#9BE36B}.ert td.neg{color:#EE9993}
+.empt.wide{grid-column:1/-1}.empref{display:flex;justify-content:space-between;gap:8px;border-top:1px solid rgba(255,255,255,.14);padding:5px 4px;font-size:14px;text-align:left}.empref span{min-width:0;overflow-wrap:anywhere}.empref strong{color:#9BE36B}.empref strong.neg{color:#EE9993}
 /* Tarjeta «Empaques desocupados» (pantalla principal) */
 .empc{margin:0 0 18px}.empc .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.empc .ph span{font-size:13px;color:#98A8B3}
 .empg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
@@ -1388,9 +1390,13 @@ function empInv(w){
  ['c','s'].forEach(function(t){Object.keys(R[t].by).forEach(function(id){R[t].i+=R[t].by[id].i;R[t].o+=R[t].by[id].o})});
  R.occ.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.time||'')<(b.time||'')?-1:(a.time||'')>(b.time||'')?1:0});
  return R}
+/* Cajas agrupadas por referencia: llegaron, llenas (ocupadas) y disponibles */
+function empRefs(R){return Object.keys(R.c.by).map(function(id){var g=R.c.by[id],p=g.pid&&cp(g.pid);return{ref:g.cls||(p&&p.name)||'Caja',i:g.i,o:g.o,d:g.i-g.o}})}
+function empTable(w){var L=empRefs(empInv(w));if(!L.length)return'';
+ return'<p class="qh" style="margin-top:12px">Resumen por referencia (cajas)</p><table class="ert"><tr><th>Referencia</th><th>Llegaron</th><th>Llenas</th><th>Disponibles</th></tr>'+L.map(function(x){return'<tr><td>'+esc(x.ref)+'</td><td>'+f(x.i)+'</td><td>'+f(x.o)+'</td><td'+(x.d<0?' class="neg"':'')+'>'+f(x.d)+'</td></tr>'}).join('')+'</table>'}
 /* --- Modal único «📦 Configurar Empaques» con 3 pestañas --- */
 function fdmy(s){return s?String(s).split('-').reverse().join('/'):''}
-function empCfg(tab){var w=cur().w;if(!w)return;nav.et=tab||nav.et||'c';
+function empCfg(tab){var w=cur().w;if(!w)return;nav.ed=null;nav.et=tab||nav.et||'c';
  var po=function(empty){return'<option value="">'+empty+'</option>'+w.cat.map(function(p){return'<option value="'+p.id+'">'+esc(p.name)+'</option>'}).join('')},
  dtf=function(id){return'<label>Fecha de ingreso<input id="'+id+'" type="date" min="'+w.start+'" max="'+wend(w)+'" value="'+w.start+'"></label>'},
  add=function(t){return'<button class="btn s eadd" type="button" data-act="empAdd">+ Agregar '+t+'</button>'};
@@ -1398,7 +1404,7 @@ function empCfg(tab){var w=cur().w;if(!w)return;nav.et=tab||nav.et||'c';
  pc='<div class="empp" data-p="c"><div class="fgrid">'+dtf('ec_date')+'<label>Clase / referencia de caja<input id="ec_cls" type="text" placeholder="Ej. Caja Pastilla" autocomplete="off"></label></div>'
   +'<div class="fgrid"><label>Cajas por paquete<input id="ec_cpp" type="number" inputmode="numeric" min="1" step="1" placeholder="Ej. 30" autocomplete="off"></label><label>Paquetes que ingresan<input id="ec_q" type="number" inputmode="numeric" min="1" step="1" placeholder="0" autocomplete="off"></label></div>'
   +'<label for="ec_pid">Asociar al producto</label><select id="ec_pid">'+po('(Sin asociar)')+'</select>'+add('caja')
-  +'<p class="qh" style="margin-top:12px">Cajas registradas</p><div id="ecl"></div></div>',
+  +'<div id="ect"></div><p class="qh" style="margin-top:12px">Cajas registradas</p><div id="ecl"></div></div>',
  pk='<div class="empp" data-p="k"><div class="fgrid">'+dtf('ek_date')+'<label>Tipo / tamaño<select id="ek_sz"><option value="g">Grande</option><option value="p">Pequeña</option></select></label></div>'
   +'<label for="ek_q">Cantidad que ingresa</label><input id="ek_q" type="number" inputmode="numeric" min="1" step="1" placeholder="0" autocomplete="off">'
   +'<label for="ek_pid">Asociar al producto</label><select id="ek_pid">'+po('(Sin asociar)')+'</select>'+add('canastillas')
@@ -1407,12 +1413,13 @@ function empCfg(tab){var w=cur().w;if(!w)return;nav.et=tab||nav.et||'c';
   +'<label for="es_pid">Producto</label><select id="es_pid">'+po('(Sin asociar)')+'</select>'+add('costales')
   +'<p class="qh" style="margin-top:12px">Costales registrados</p><div id="esl"></div></div>';
  ask('📦 Configurar Empaques',tb+pc+pk+ps,'Listo',empDone);empLists();empTab(nav.et)}
-function empTab(id){nav.et=id;document.querySelectorAll('.emt .tab').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.id===id))});
+function empTab(id){if(nav.ed&&nav.et!==id)empReset();nav.et=id;document.querySelectorAll('.emt .tab').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.id===id))});
  document.querySelectorAll('.empp').forEach(function(e){e.style.display=e.dataset.p===id?'':'none'})}
-function empRow(e,txt,rt){return'<div class="emr"><span>'+txt+'</span>'+(rt===''?'<span></span>':'<b>'+(rt==null?f(e.q||0):rt)+'</b>')+((role==='admin'||canMod(e))?'<button class="btn d s x" type="button" data-act="rmEmp" data-id="'+e.id+'" aria-label="Eliminar registro" title="Eliminar">✕</button>':'<span></span>')+'</div>'}
+function empRow(e,txt,rt){return'<div class="emr"><span>'+txt+'</span>'+(rt===''?'<span></span>':'<b>'+(rt==null?f(e.q||0):rt)+'</b>')+((role==='admin'||canMod(e))?'<button class="btn s ed" type="button" data-act="edEmp" data-id="'+e.id+'" aria-label="Editar registro" title="Editar">✏️</button><button class="btn d s x" type="button" data-act="rmEmp" data-id="'+e.id+'" aria-label="Eliminar registro" title="Eliminar">✕</button>':'<span></span><span></span>')+'</div>'}
 function empLists(){var w=cur().w;if(!w)return;var A=empIng(w),pn=function(id){var p=id&&cp(id);return p?esc(p.name):''},sub=function(a){return a.filter(Boolean).join(' · ')},
  byD=function(a,b){return(a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:0};
  var c=A.filter(function(e){return e.k==='c'}).sort(byD),k=A.filter(function(e){return e.k==='k'}).sort(byD),s=A.filter(function(e){return e.k==='s'}),none='<p class="sm" style="color:var(--mu);margin:0">Aún no hay registros.</p>';
+ if($('ect'))$('ect').innerHTML=empTable(w);
  if($('ecl'))$('ecl').innerHTML=c.length?c.map(function(e){var q=+e.q||0;return empRow(e,fdmy(e.date||w.start)+' - <b>'+esc(e.cls||'Caja')+'</b>: '+f(q)+' paquetes / '+f(q*(+e.cpp||1))+' cajas'+(e.pid?' → Asociado a '+pn(e.pid):''),'')}).join(''):none;
  if($('ekl'))$('ekl').innerHTML=k.length?k.map(function(e){return empRow(e,fdmy(e.date)+' - <b>'+(e.sz==='g'?'Grande':'Pequeña')+'</b>: '+f(e.q||0)+' canastillas'+(e.pid?' → Asociado a '+pn(e.pid):''),'')}).join(''):none;
  if($('esl'))$('esl').innerHTML=s.length?s.map(function(e){return empRow(e,'<b>'+(pn(e.pid)||'Sin asociar')+'</b>: '+f(e.q||0)+' costales','')}).join(''):none;}
@@ -1427,8 +1434,21 @@ function empSave(){var w=cur().w;if(!w)return'No hay molienda activa.';var t=nav
  else{var sq=parseInt($('es_q').value,10),sp=$('es_pid').value;
   if(!(sq>0))return'Ingresa la cantidad de costales / bultos (mayor a 0).';
   e.q=sq;e.pid=sp||null;e.date=w.start}
- (w.em=w.em||{ing:[]}).ing.push(e);save()}
-function empAdd(){var r=empSave(),er=$('err');if(r){er.textContent=r;return}er.textContent='';
+  var A=(w.em=w.em||{ing:[]}).ing,ix=nav.ed?A.findIndex(function(x){return x.id===nav.ed}):-1;
+ if(nav.ed&&ix<0)return'Ese registro ya no existe. Cierra y vuelve a abrir Empaques.';
+ if(ix>=0){var old=A[ix];if(role!=='admin'&&!canMod(old))return'Solo puedes editar los registros que tú creaste.';
+  if(t==='s')e.date=old.date;e.id=old.id;e.by=old.by;e.creadoPor=old.creadoPor;e.createdAt=old.createdAt;e.editadoPor=opName();e.editedAt=nowISO();A[ix]=e}
+ else A.push(e);save()}
+function empBtn(){document.querySelectorAll('.empp').forEach(function(d){var b=d.querySelector('.eadd');if(!b)return;if(!b.dataset.t)b.dataset.t=b.textContent;b.textContent=nav.ed&&d.dataset.p===nav.et?'💾 Guardar cambios':b.dataset.t})}
+function empReset(){nav.ed=null;['ec_cls','ec_cpp','ec_q','ek_q','es_q','ec_pid','ek_pid','es_pid'].forEach(function(i){if($(i))$(i).value=''});empBtn()}
+function edEmp(id){var w=cur().w,e=w&&empIng(w).find(function(x){return x.id===id});if(!e)return;
+ if(role!=='admin'&&!canMod(e)){alert('Solo puedes editar los registros que tú creaste.');return}
+ nav.ed=id;var set=function(i,v){if($(i))$(i).value=v==null?'':v};
+ if(e.k==='c'){set('ec_date',e.date||w.start);set('ec_cls',e.cls);set('ec_cpp',e.cpp);set('ec_q',e.q);set('ec_pid',e.pid||'')}
+ else if(e.k==='k'){set('ek_date',e.date||w.start);set('ek_sz',e.sz);set('ek_q',e.q);set('ek_pid',e.pid||'')}
+ else{set('es_q',e.q);set('es_pid',e.pid||'')}
+ empBtn();var n=$(e.k==='c'?'ec_cls':e.k==='k'?'ek_q':'es_q');if(n){n.scrollIntoView({block:'center'});n.focus()}}
+function empAdd(){var r=empSave(),er=$('err');if(r){er.textContent=r;return}er.textContent='';if(nav.ed)empReset();
  ['ec_cls','ec_cpp','ec_q','ek_q','es_q','es_nt'].forEach(function(i){if($(i))$(i).value=''});
  empLists();render();var n=document.querySelector('.empp[data-p="'+nav.et+'"] input:not([type=date])');if(n)n.focus()}
 function empDone(){var p=document.querySelector('.empp[data-p="'+nav.et+'"]');
@@ -1436,13 +1456,13 @@ function empDone(){var p=document.querySelector('.empp[data-p="'+nav.et+'"]');
 function rmEmp(id){var w=cur().w,e=w&&empIng(w).find(function(x){return x.id===id});if(!e)return;
  if(role!=='admin'&&!canMod(e)){alert('Solo puedes eliminar los registros que tú creaste.');return}
  if(!confirm('¿Eliminar este registro de empaques? El inventario se recalcula.'))return;
- w.em.ing=w.em.ing.filter(function(x){return x.id!==id});save();empLists();render()}
+ w.em.ing=w.em.ing.filter(function(x){return x.id!==id});if(nav.ed===id)empReset();save();empLists();render()}
 /* --- Tarjeta «Empaques desocupados»: solo muestra los tipos registrados/configurados --- */
 function empTile(lbl,ico,saldo,act,sub,tab){var zero=act&&saldo<=0;
  return'<div class="empt'+(zero?' zero':'')+'"'+(tab?' data-act="empCfg" data-id="'+tab+'" role="button" tabindex="0" aria-label="Abrir Configurar Empaques: '+lbl+'"':'')+'><span class="l">'+ico+' '+lbl+'</span><b>'+f(saldo)+'</b>'+sub+(zero?'<span class="al" role="alert">⚠ '+(saldo<0?'Faltan '+f(-saldo):'Sin vacíos')+'</span>':'')+'</div>'}
 function empH(w){var R=empInv(w);if(!(R.has.k||R.has.c||R.has.s))return'';var T=[];
  if(R.has.k){T.push(empTile('Canastillas vacías','🧺',R.k.i-R.k.o,R.k.i>0||R.k.o>0,'<small>Ingresadas: '+f(R.k.i)+'</small><small>Ocupadas: '+f(R.k.o)+'</small>','k'))}
- if(R.has.c){T.push(empTile('Cajas disponibles','📦',R.c.i-R.c.o,R.c.i>0||R.c.o>0,'<small>Ingresadas: '+f(R.c.i)+'</small><small>Ocupadas: '+f(R.c.o)+'</small>'))}
+ if(R.has.c){T.push(empTile('Cajas disponibles','📦',R.c.i-R.c.o,R.c.i>0||R.c.o>0,'<small>Ingresadas: '+f(R.c.i)+'</small><small>Ocupadas: '+f(R.c.o)+'</small>'+empRefs(R).map(function(x){return'<div class="empref"><span>'+esc(x.ref)+'</span><strong'+(x.d<0?' class="neg"':'')+'>'+f(x.d)+'</strong></div>'}).join('')).replace('class="empt','class="empt wide'))}
  if(R.has.s){T.push(empTile('Costales / bultos','🛍️',R.s.i-R.s.o,R.s.i>0||R.s.o>0,'<small>Ingresados: '+f(R.s.i)+'</small><small>Ocupados: '+f(R.s.o)+'</small>','s'))}
  return'<section class="panel empc" id="empc"><div class="ph"><h2>Empaques desocupados</h2><span>vacíos en el trapiche</span></div><div class="empg">'+T.join('')+'</div></section>'}
 function catHTML(w){var n=w.cat.length,h='<div class="cath"><h2>Gestión de productos</h2><button class="btn g s btn-sm" type="button" data-act="empCfg" id="btnEmpCfg">📦 Empaques</button></div><p class="sm" style="margin:2px 0 6px;color:var(--mu)">Escribe cada referencia con sus kilos por unidad y toca «+ Agregar». Cualquier cambio se guarda y se refleja al instante en los cálculos y en el Inventario detallado. Solo la última referencia se puede eliminar (✕), y únicamente si aún no tiene movimientos.</p>';
@@ -1895,6 +1915,7 @@ document.addEventListener('click',function(ev){
  else if(a==='empAdd'){empAdd();return}
  else if(a==='empTab'){empTab(id);return}
  else if(a==='rmEmp'){rmEmp(id);return}
+ else if(a==='edEmp'){edEmp(id);return}
  else if(a==='addCat'){var nn=$('cnn').value.trim(),nw=parseFloat($('cnw').value),er=$('caterr');
   if(!nn){er.textContent='Escribe el nombre de la referencia.';return}
   if(catDup(nn)){er.textContent='Ya existe una referencia con ese nombre.';return}
@@ -2087,7 +2108,7 @@ document.addEventListener('click',function(ev){var t=ev.target.closest('[data-lg
   if(g==='out')logout();else if(g==='go')lgGo();
   else{lgMode=g;try{localStorage.setItem(MK,g)}catch(e){}lgPaint();$('lgIn').focus()}});
 $('login').addEventListener('keydown',function(ev){if(ev.key==='Enter'&&ev.target.id==='lgIn'){ev.preventDefault();lgGo()}});
-var APP_VERSION='v1.0.20';window.APP_VERSION=APP_VERSION;
+var APP_VERSION='v1.0.21';window.APP_VERSION=APP_VERSION;
 ['appVer','lgVer'].forEach(function(i){var e=$(i);if(e)e.textContent='Gestión de moliendas · '+APP_VERSION});
 try{document.title='La Molienda '+APP_VERSION;console.info('La Molienda',APP_VERSION)}catch(e){}
 /* Pedir al navegador que NO borre los datos locales al liberar espacio o reiniciar */
