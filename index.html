@@ -1493,7 +1493,7 @@ function pvSync(src){var low=[],ed=!!nav.editT,fromBod=!!(src&&src.classList&&sr
  var n=parseInt(raw,10)||0;if(n<pv)low.push(p.name.trim());if(fromBod)q.value=Math.max(0,n-pv)});return low}
 function tPrev(src){var low=pvSync(src),w=cur().w,el=$('tprev');if(!el)return;
  var date=$('tdate').value,st=tv('tstart'),en=tv('tend'),r=qCollect('tql','qty'),tu=0,tk=0,ee=$('tedate');
- if(ee){if(src&&src.id==='tedate')ee.dataset.m='1';var au=tEd(date,st,en);if(!ee.dataset.m||(date&&ee.value&&ee.value<date))ee.value=au;if(date){ee.min=date;ee.max=iso(ad(date,1))}}
+ if(ee){if(src&&src.id==='tedate')ee.dataset.m='1';var au=tEd(date,st,en);if(!ee.dataset.m||(date&&ee.value&&ee.value<date))ee.value=au;if(date){ee.min=date;ee.max=iso(ad(wend(w),1))}}
  var ed=ee?ee.value:'';
  r.items.forEach(function(it){tu+=it.qty;tk+=it.qty*(+it.w||0)});
  var tot=(tu?'Total: '+f(tu)+' u · '+f(tk,2)+' kg. ':'')+(low.length?'Revisa: en '+low.join(', ')+' la bodega actual es menor que la anterior (producción 0). ':'');
@@ -1510,7 +1510,7 @@ function saveT(){var w=cur().w,er=$('terr');function bad(m){er.textContent=m}
  if(st===en)return bad('La hora fin no puede ser igual a la hora inicio.');
  var ed=$('tedate')?$('tedate').value:tEd(date,st,en);
  if(!ed)return bad('Ingresa la fecha fin.');
- if(ed<date||ed>iso(ad(date,1)))return bad('La fecha fin debe ser el mismo día del inicio o el día siguiente.');
+ if(ed<date||ed>iso(ad(wend(w),1)))return bad('La fecha fin debe estar entre la fecha de inicio y el cierre de la semana ('+wl(w)+').');
  if(ed===date&&hm(en)<=hm(st))return bad('Con la misma fecha, la hora fin debe ser mayor que la hora inicio. Si termina al día siguiente, cambia la fecha fin.');
  var lm=tLimMsg(w,date,st,en,ed);if(lm)return bad(lm);
  if(r.bad)return bad('Las cantidades deben ser números enteros, sin negativos.');
@@ -2116,7 +2116,7 @@ document.addEventListener('click',function(ev){var t=ev.target.closest('[data-lg
   if(g==='out')logout();else if(g==='go')lgGo();
   else{lgMode=g;try{localStorage.setItem(MK,g)}catch(e){}lgPaint();$('lgIn').focus()}});
 $('login').addEventListener('keydown',function(ev){if(ev.key==='Enter'&&ev.target.id==='lgIn'){ev.preventDefault();lgGo()}});
-var APP_VERSION='v1.0.22';window.APP_VERSION=APP_VERSION;
+var APP_VERSION='v1.0.23';window.APP_VERSION=APP_VERSION;
 ['appVer','lgVer'].forEach(function(i){var e=$(i);if(e)e.textContent='Gestión de moliendas · '+APP_VERSION});
 try{document.title='La Molienda '+APP_VERSION;console.info('La Molienda',APP_VERSION)}catch(e){}
 /* Pedir al navegador que NO borre los datos locales al liberar espacio o reiniciar */
