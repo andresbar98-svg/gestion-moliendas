@@ -617,7 +617,9 @@ var SHI2='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="cu
 var SHI='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>';
 function hm(s){var p=String(s||'').split(':');return(+p[0]||0)*60+(+p[1]||0)}
 function hl(m){var h=Math.floor(m/60),r=Math.round(m%60);return h+' h'+(r?' '+r+' min':'')}
-function tdur(t){return(hm(t.end)-hm(t.start)+1440)%1440}
+function tdur(t){var b=(hm(t.end)-hm(t.start)+1440)%1440;if(t.edate&&t.date){var d=ddiff(t.date,t.edate)*1440+hm(t.end)-hm(t.start);if(d>0)return d}return b}
+/* Fecha fin sugerida: el mismo día, o el siguiente si la hora fin no supera la hora inicio */
+function tEd(date,st,en){return date?(st&&en&&hm(en)<=hm(st)?iso(ad(date,1)):date):''}
 function segs(t,w){var d0=ddiff(w.start,t.date),a=d0*1440+hm(t.start),end=a+tdur(t),out=[];
  while(a<end){var bi=Math.floor(a/360),s=((bi%4)+4)%4,d=(bi-s)/4,b=Math.min(end,(bi+1)*360);out.push({d:d,s:s,min:b-a,a:a-bi*360,b:b-bi*360});a=b}return out}
 function alloc(q,ms){var tot=ms.reduce(function(a,b){return a+b},0);if(!tot)return ms.map(function(){return 0});
@@ -1470,12 +1472,12 @@ function catHTML(w){var n=w.cat.length,h='<div class="cath"><h2>Gestión de prod
  if(n)h+='<div class="cr crh"><span>Referencia</span><span>Kilos c/u</span><span></span></div>'+w.cat.map(function(p,ix){return'<div class="cr" data-pid="'+p.id+'"><input class="cnm" value="'+esc(p.name)+'" aria-label="Nombre de la referencia" autocomplete="off"><input class="cwt" type="number" inputmode="decimal" min="0" step="any" value="'+truncIn(p.w)+'" aria-label="Kilos por unidad">'+(ix===w.cat.length-1&&(canMod(p)||role==='owner')?'<button class="btn d s x" type="button" data-own="1" data-act="delCat" data-id="'+p.id+'" aria-label="Eliminar '+esc(p.name)+'" title="Eliminar la última referencia">✕</button>':'<span></span>')+'</div>'}).join('');
  return h+'<div class="cr add"><input id="cnn" placeholder="Referencia" aria-label="Nombre de la nueva referencia" autocomplete="off"><input id="cnw" type="number" inputmode="decimal" min="0" step="any" placeholder="Kilos" aria-label="Kilos por unidad"><button class="btn s" type="button" data-act="addCat">+ Agregar</button></div><p class="err" id="caterr" role="alert"></p>'}
 function tForm(w){var t=nav.editT&&(w.t||[]).find(function(x){return x.id===nav.editT}),le=t?null:tLe(w),ch=!!le&&!nav.tUnlock,cs=(t||le)?null:colSyn(w),
- dv=t?t.date:le?le.date:cs?cs.date:clampD(w,nav.tDate),sv=t?t.start:le?le.time:cs?cs.time:'',ro=ch?' readonly':'',note='';
+ dv=t?t.date:le?le.date:cs?cs.date:clampD(w,nav.tDate),sv=t?t.start:le?le.time:cs?cs.time:'',ro=ch?' readonly':'',note='',eda=t?tEd(t.date,t.start,t.end):'',edv=t?(t.edate||eda):'',edm=!!(t&&t.edate&&t.edate!==eda);
  if(ch)note='<p class="chain">Este turno continúa el anterior, que terminó a las <b>'+esc(f12(le.time))+'</b> del '+dlab(le.date)+'. Solo ingresa la hora fin. <button class="lnk" type="button" data-act="unlockT">Cambiar inicio</button></p>';
  else if(le&&!t)note='<p class="chain">Inicio manual. <button class="lnk" type="button" data-act="lockT">Continuar desde el turno anterior ('+esc(f12(le.time))+')</button></p>';
  else if(!t)note='<p class="chain">Primer turno de la molienda: ingresa la hora de inicio y la hora fin. Los siguientes empiezan solos donde termina el anterior.</p>';
  return'<section class="card2" id="secTurnos" data-le="'+(le?1:0)+'"><h2>'+(t?'Editar turno':'Ingreso de turnos de producción')+'</h2><p class="sm" style="margin:2px 0 8px;color:var(--mu)">Un turno puede llevar varias referencias con las mismas horas. Se reparten solas en los bloques de 6 horas, también si cruza la medianoche.</p>'+(w.cat.length?'':'<p class="sm" style="color:var(--late)">Primero crea las referencias en Gestión de productos.</p>')+note+'<div id="tcierreW">'+tCierreTxt(colSyn(w))+'</div>'
- +'<div id="tform"><div class="fgrid"><label>Fecha de inicio<input id="tdate" type="date" min="'+w.start+'" max="'+wend(w)+'" value="'+dv+'"'+ro+'></label><label>Hora inicio'+tp('tstart',sv,ch)+'</label><label>Hora fin'+tp('tend',t?t.end:'',false)+'</label></div>'
+ +'<div id="tform"><div class="fgrid"><label>Fecha de inicio<input id="tdate" type="date" min="'+w.start+'" max="'+wend(w)+'" value="'+dv+'"'+ro+'></label><label>Hora inicio'+tp('tstart',sv,ch)+'</label><label>Hora fin'+tp('tend',t?t.end:'',false)+'</label><label>Fecha fin<input id="tedate" type="date" value="'+edv+'"'+(edm?' data-m="1"':'')+'></label></div>'
  +'<p class="qh">Cantidad producida por referencia</p><div class="ql" id="tql">'+qRows(w,t?t.items:null,'qty',t)+'</div></div>'
  +'<p class="tot" id="tprev"></p><p class="err" id="terr" role="alert"></p><div class="actions">'+(t?'<button class="btn g" type="button" data-act="cancelT">Cancelar</button>':'')+'<button class="btn" type="button" data-act="saveT">'+(t?'Guardar cambios':'Guardar turno')+'</button></div></section>'}
 function pvSync(src){var low=[],ed=!!nav.editT,fromBod=!!(src&&src.classList&&src.classList.contains('bcur'));
@@ -1490,27 +1492,33 @@ function pvSync(src){var low=[],ed=!!nav.editT,fromBod=!!(src&&src.classList&&sr
  var raw=String(bc.value).trim();if(raw===''){if(fromBod&&!bc.dataset.legacy)q.value='';return}
  var n=parseInt(raw,10)||0;if(n<pv)low.push(p.name.trim());if(fromBod)q.value=Math.max(0,n-pv)});return low}
 function tPrev(src){var low=pvSync(src),w=cur().w,el=$('tprev');if(!el)return;
- var date=$('tdate').value,st=tv('tstart'),en=tv('tend'),r=qCollect('tql','qty'),tu=0,tk=0;
+ var date=$('tdate').value,st=tv('tstart'),en=tv('tend'),r=qCollect('tql','qty'),tu=0,tk=0,ee=$('tedate');
+ if(ee){if(src&&src.id==='tedate')ee.dataset.m='1';var au=tEd(date,st,en);if(!ee.dataset.m||(date&&ee.value&&ee.value<date))ee.value=au;if(date){ee.min=date;ee.max=iso(ad(date,1))}}
+ var ed=ee?ee.value:'';
  r.items.forEach(function(it){tu+=it.qty;tk+=it.qty*(+it.w||0)});
  var tot=(tu?'Total: '+f(tu)+' u · '+f(tk,2)+' kg. ':'')+(low.length?'Revisa: en '+low.join(', ')+' la bodega actual es menor que la anterior (producción 0). ':'');
  if(!date||!st||!en||st===en){el.textContent=tot+'Completa fecha, hora inicio y hora fin para ver cómo se reparte.';return}
- var t={date:date,start:st,end:en},sg=segs(t,w),ms=sg.map(function(x){return x.min}),us=sg.map(function(){return 0}),nd=wdays(w),out=0,cross=sg.some(function(x){return x.d!==sg[0].d});
+ var t={date:date,start:st,end:en,edate:ed},sg=segs(t,w),ms=sg.map(function(x){return x.min}),us=sg.map(function(){return 0}),nd=wdays(w),out=0,cross=sg.some(function(x){return x.d!==sg[0].d});
  r.items.forEach(function(it){alloc(it.qty,ms).forEach(function(v,i){us[i]+=v})});
  var parts=sg.map(function(g,i){if(g.d<0||g.d>=nd){out++;return null}return(cross?wdn(w,g.d)+' ':'')+SL[g.s]+': '+hl(g.min)+(tu>0?' · '+f(us[i])+' u':'')}).filter(Boolean);
- var lw=tLimMsg(w,date,st,en);if(lw)tot+='⚠ '+lw+' ';
+ var lw=tLimMsg(w,date,st,en,ed);if(lw)tot+='⚠ '+lw+' ';
  el.textContent=tot+'Duración '+hl(tdur(t))+(parts.length?' → '+parts.join(' | '):'')+(out?' · Las horas que pasan del cierre de la molienda no se cuentan aquí.':'')}
 function saveT(){var w=cur().w,er=$('terr');function bad(m){er.textContent=m}
  var date=$('tdate').value,st=tv('tstart'),en=tv('tend'),r=qCollect('tql','qty');
  if(!date||date<w.start||date>wend(w))return bad('Elige una fecha dentro de la semana ('+wl(w)+').');
  if(!st||!en)return bad('Ingresa la hora de inicio y la hora de fin.');
  if(st===en)return bad('La hora fin no puede ser igual a la hora inicio.');
- var lm=tLimMsg(w,date,st,en);if(lm)return bad(lm);
+ var ed=$('tedate')?$('tedate').value:tEd(date,st,en);
+ if(!ed)return bad('Ingresa la fecha fin.');
+ if(ed<date||ed>iso(ad(date,1)))return bad('La fecha fin debe ser el mismo día del inicio o el día siguiente.');
+ if(ed===date&&hm(en)<=hm(st))return bad('Con la misma fecha, la hora fin debe ser mayor que la hora inicio. Si termina al día siguiente, cambia la fecha fin.');
+ var lm=tLimMsg(w,date,st,en,ed);if(lm)return bad(lm);
  if(r.bad)return bad('Las cantidades deben ser números enteros, sin negativos.');
  var bods={},hb=false,bb=false;document.querySelectorAll('#tql .qr[data-ref] .bcur').forEach(function(bi){var raw=String(bi.value).trim();if(raw==='')return;var n=parseInt(raw,10);if(!(n>=0)||String(n)!==raw){bb=true;return}var pr=cp(bi.closest('.qr').dataset.ref);if(pr){bods[bnm(pr.name)]=n;hb=true}});
  if(bb)return bad('La bodega actual debe ser un número entero, sin negativos.');
  if(nav.editT)r.items.forEach(function(it){var pr=it.pid&&cp(it.pid);if(!pr)return;var k=bnm(pr.name);if(bods[k]==null){bods[k]=prevBod(nav.editT,k)+it.qty;hb=true}});
  if(!r.items.length&&!hb)return bad('Ingresa la bodega actual (conteo físico) de al menos una referencia.');
- var old=nav.editT&&w.t.find(function(x){return x.id===nav.editT}),rec={id:old?old.id:uid(),date:date,start:st,end:en,items:r.items,by:(old&&old.by)||(opName()),creadoPor:old?(old.creadoPor||old.by):opName(),createdAt:old?old.createdAt:nowISO()};
+ var old=nav.editT&&w.t.find(function(x){return x.id===nav.editT}),rec={id:old?old.id:uid(),date:date,edate:ed,start:st,end:en,items:r.items,by:(old&&old.by)||(opName()),creadoPor:old?(old.creadoPor||old.by):opName(),createdAt:old?old.createdAt:nowISO()};
  if(old&&!canMod(old))return bad('Solo puedes modificar los registros que tú creaste.');
  if(hb)rec.bods=bods;else if(old&&old.bod!=null)rec.bod=old.bod;
  if(old)w.t[w.t.indexOf(old)]=rec;else w.t.push(rec);
@@ -1741,8 +1749,8 @@ function colSyn(w){var c;try{c=colDef(w)}catch(e){return null}
  return{s0:s0,date:inWeek(w,ds)?ds:clampD(w,c.dt),time:colTod(s0),rem:!!(c.rem&&c.rm),lim:e0,limDate:colDs(e0),limTime:colTod(e0)}}
 function tCierreTxt(s){if(!s||!s.rem)return'';
  return'<p class="chain">Cierre del registro: la molienda termina (fin del remate) a las <b>'+esc(f12(s.limTime))+'</b> del '+esc(dlab(s.limDate))+'. Ninguna referencia puede cerrar después de esa hora.</p>'}
-function tLimMsg(w,date,st,en){var s=colSyn(w);if(!s||!s.rem||!date||!st||!en||st===en)return'';
- var ab=colDay(date)*1440+hm(st)+tdur({start:st,end:en});
+function tLimMsg(w,date,st,en,ed){var s=colSyn(w);if(!s||!s.rem||!date||!st||!en||st===en)return'';
+ var ab=colDay(date)*1440+hm(st)+tdur({date:date,start:st,end:en,edate:ed});
  return ab>s.lim?'La hora fin no puede pasar de la hora final de la molienda ('+f12(s.limTime)+' del '+dlab(s.limDate)+'), para que el registro coincida con el horario del personal.':''}
 function setTp(id,v){var h=$(id+'_h'),m=$(id+'_m'),a=$(id+'_a');if(!h||!m||!a||!v)return;
  var x=hm(v),H=Math.floor(x/60)%24,mm=pad2(x%60);
@@ -2108,7 +2116,7 @@ document.addEventListener('click',function(ev){var t=ev.target.closest('[data-lg
   if(g==='out')logout();else if(g==='go')lgGo();
   else{lgMode=g;try{localStorage.setItem(MK,g)}catch(e){}lgPaint();$('lgIn').focus()}});
 $('login').addEventListener('keydown',function(ev){if(ev.key==='Enter'&&ev.target.id==='lgIn'){ev.preventDefault();lgGo()}});
-var APP_VERSION='v1.0.21';window.APP_VERSION=APP_VERSION;
+var APP_VERSION='v1.0.22';window.APP_VERSION=APP_VERSION;
 ['appVer','lgVer'].forEach(function(i){var e=$(i);if(e)e.textContent='Gestión de moliendas · '+APP_VERSION});
 try{document.title='La Molienda '+APP_VERSION;console.info('La Molienda',APP_VERSION)}catch(e){}
 /* Pedir al navegador que NO borre los datos locales al liberar espacio o reiniciar */
