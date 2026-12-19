@@ -1422,9 +1422,9 @@ function empLists(){var w=cur().w;if(!w)return;var A=empIng(w),pn=function(id){v
  byD=function(a,b){return(a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:0};
  var c=A.filter(function(e){return e.k==='c'}).sort(byD),k=A.filter(function(e){return e.k==='k'}).sort(byD),s=A.filter(function(e){return e.k==='s'}),none='<p class="sm" style="color:var(--mu);margin:0">Aún no hay registros.</p>';
  if($('ect'))$('ect').innerHTML=empTable(w);
- if($('ecl'))$('ecl').innerHTML=c.length?c.map(function(e){var q=+e.q||0;return empRow(e,fdmy(e.date||w.start)+' - <b>'+esc(e.cls||'Caja')+'</b>: '+f(q)+' paquetes / '+f(q*(+e.cpp||1))+' cajas'+(e.pid?' → Asociado a '+pn(e.pid):''),'')}).join(''):none;
- if($('ekl'))$('ekl').innerHTML=k.length?k.map(function(e){return empRow(e,fdmy(e.date)+' - <b>'+(e.sz==='g'?'Grande':'Pequeña')+'</b>: '+f(e.q||0)+' canastillas'+(e.pid?' → Asociado a '+pn(e.pid):''),'')}).join(''):none;
- if($('esl'))$('esl').innerHTML=s.length?s.map(function(e){return empRow(e,'<b>'+(pn(e.pid)||'Sin asociar')+'</b>: '+f(e.q||0)+' costales','')}).join(''):none;}
+ if($('ecl'))$('ecl').innerHTML=c.length?c.map(function(e){var q=+e.q||0;return empRow(e,fdmy(e.date||w.start)+' - <b>'+esc(e.cls||'Caja')+'</b>: '+f(q)+' paquetes / '+f(q*(+e.cpp||1))+' cajas'+(e.pid?' → Asociado a '+pn(e.pid):'')+(e.carry?' · sobrante anterior':''),'')}).join(''):none;
+ if($('ekl'))$('ekl').innerHTML=k.length?k.map(function(e){return empRow(e,fdmy(e.date)+' - <b>'+(e.sz==='g'?'Grande':'Pequeña')+'</b>: '+f(e.q||0)+' canastillas'+(e.pid?' → Asociado a '+pn(e.pid):'')+(e.carry?' · sobrante anterior':''),'')}).join(''):none;
+ if($('esl'))$('esl').innerHTML=s.length?s.map(function(e){return empRow(e,'<b>'+(pn(e.pid)||'Sin asociar')+'</b>: '+f(e.q||0)+' costales'+(e.carry?' · sobrante anterior':''),'')}).join(''):none;}
 function empSave(){var w=cur().w;if(!w)return'No hay molienda activa.';var t=nav.et||'c',e={id:uid(),k:t,by:opName(),creadoPor:opName(),createdAt:nowISO()},
  okD=function(d){return d&&d>=w.start&&d<=wend(w)},bad='Elige una fecha dentro de la molienda ('+wl(w)+').';
  if(t==='c'){var cpp=parseInt($('ec_cpp').value,10),q=parseInt($('ec_q').value,10),pid=$('ec_pid').value,dt=$('ec_date').value;
@@ -1741,7 +1741,7 @@ function colIn(w){var c=colDef(w),P=colPar(c),h='',k,opt=function(v,l,s){return'
    - Cierre: si hay turno de remate, su hora final (c.bd[última]) es la Hora final de molienda y el límite de cierre del registro de producción. */
 /* Último fin de turno de producción que pertenece a la molienda actual. Un turno que termina ANTES del inicio de
    Colinche es de una molienda anterior: no se encadena ni se arrastra su fecha/hora. */
-function tLe(w){var x=lastEnd(w);if(!x||!inWeek(w,x.date))return null;
+function tLe(w){var x=lastEnd(w)||w.from||null;if(!x||!inWeek(w,x.date))return null;
  var s=colSyn(w);if(s&&colDay(x.date)*1440+hm(x.time)<s.s0)return null;return x}
 function colSyn(w){var c;try{c=colDef(w)}catch(e){return null}
  if(!c||!c.bd||c.bd.length<2)return null;
@@ -1858,17 +1858,32 @@ function liqTxt(w){return w.unit==='c'?(w.cw>0?fc(liqQ(w))+' cargas':'-'):f(wKg(
 function liqNote(w){return(w.unit==='c'&&!(w.cw>0))?' · Falta ingresar los kilos por carga (en Configuración de Referencias)':''}
 function updLiq(){sharePrepSoon();var w=cur().w,q=liqQ(w),t=0;w.g.forEach(function(g){var v=q*gp(w,g);t+=v;var el=document.querySelector('[data-t="'+g.id+'"]');if(el)el.textContent='$'+f(v,2)});var a=$('liqq'),b=$('liqn');if(a)a.textContent=liqTxt(w);if(b)b.textContent=liqNote(w)}
 
+/* Semana anterior que terminó el mismo día en que empieza la nueva (la panela es de otro dueño: se separa por hora) */
+function wkTouch(m,w,v){return m.weeks.find(function(x){return x!==w&&x.start<v&&wend(x)===v})}
+function wkOv(m,w,v,e){return m.weeks.find(function(x){return x!==w&&v<=wend(x)&&e>=x.start&&!(x.start<v&&wend(x)===v)&&!(v<x.start&&e===x.start)})}
+function wkHint(m,w,v){var x=v&&wkTouch(m,w,v);if(!x)return'';var le=lastEnd(x);
+ return'Empieza el mismo día en que terminó la anterior'+(le&&le.date===v?' (su último turno terminó a las <b>'+esc(f12(le.time))+'</b>): el primer turno continúa desde esa hora para separar la panela. ':'. ')+'Los empaques que sobraron pasan solos a esta molienda.'}
+/* Empaques disponibles de la semana anterior -> ingresos "sobrante" de la nueva (cajas, canastillas, costales) */
+function empCarry(prev,nw){var R=empInv(prev),A=[],d=nw.start,mk=function(o){o.id=uid();o.by=opName();o.creadoPor=opName();o.createdAt=nowISO();o.date=d;o.carry=true;A.push(o)};
+ Object.keys(R.c.by).forEach(function(id){var g=R.c.by[id],a=g.i-g.o;if(a>0)mk({k:'c',cls:g.cls,cpp:1,q:a,pid:g.pid||null})});
+ Object.keys(R.s.by).forEach(function(id){var h=R.s.by[id],a=h.i-h.o;if(a>0)mk({k:'s',q:a,pid:h.pid||null})});
+ var tot=R.k.i-R.k.o;if(tot>0){var qp=Math.max(0,Math.min(R.kp.i,tot)),qg=Math.max(0,tot-qp),pf=function(sz){var e=empIng(prev).find(function(x){return x.k==='k'&&x.sz===sz&&x.pid});return e?e.pid:null};
+  if(qp>0)mk({k:'k',sz:'p',q:qp,pid:pf('p')});if(qg>0)mk({k:'k',sz:'g',q:qg,pid:pf('g')})}
+ nw.em={ing:A}}
 function weekForm(w){var c=cur(),last=c.m.weeks.slice().sort(function(a,b){return a.start<b.start?1:-1})[0],ds=w?w.start:last?iso(ad(wend(last),1)):mon(iso(new Date())),de=w?wend(w):iso(ad(ds,6));
- ask(w?'Editar molienda':'Nueva molienda',fld('Fecha en que inició','fs','type="date" value="'+ds+'"')+'<div style="height:12px"></div>'+fld('Fecha en que finalizó','fe','type="date" value="'+de+'"'),'Guardar',function(){
+ ask(w?'Editar molienda':'Nueva molienda',fld('Fecha en que inició','fs','type="date" value="'+ds+'"')+'<div style="height:12px"></div>'+fld('Fecha en que finalizó','fe','type="date" value="'+de+'"')+'<p id="wkh" class="sm" style="color:var(--mu);margin:10px 0 0"></p>','Guardar',function(){
   var v=$('fs').value,e=$('fe').value;if(!v||!e)return'Elige la fecha de inicio y la de fin.';
   var n=ddiff(v,e)+1;if(n<1)return'La fecha final no puede ser anterior a la inicial.';if(n>31)return'El rango no puede superar 31 días.';
-  var ov=c.m.weeks.find(function(x){return x!==w&&v<=wend(x)&&e>=x.start});if(ov)return'Se cruza con otra semana ('+wl(ov)+').';
+  var ov=wkOv(c.m,w,v,e);if(ov){var lo=lastEnd(ov);return'Se cruza con otra semana ('+wl(ov)+').'+(lo&&lo.date===v?' Si la nueva empieza el mismo día en que terminó esa, deja como fecha final de la anterior ese mismo día ('+sd(pd(v))+').':'')}
   if(w){var dl=ddiff(w.start,v),ne={};
    for(var k in w.e){var q=k.split('|'),ix=+q[0]-dl;if(ix<0||ix>=n)return'Hay bloques registrados fuera de ese rango de fechas.';ne[ix+'|'+q[1]]=w.e[k]}
    if(w.cd.some(function(x){return x.date<v||x.date>e}))return'Hay cargues con fecha fuera de ese rango.';
    if((w.t||[]).some(function(x){return x.date<v||x.date>e}))return'Hay turnos con fecha fuera de ese rango.';
    w.e=ne;w.start=v;w.end=e;stamp(w)}
-  else c.m.weeks.push({id:uid(),start:v,end:e,e:{},t:[],tpl:null,cd:[],unit:last&&last.unit==='c'?'c':'k',cw:last?(+last.cw||0):0,cat:[],g:last?last.g.map(function(g){return{id:uid(),name:g.name,price:g.price,pc:g.pc||0}}):[{id:uid(),name:'Colinches',price:0,pc:0},{id:uid(),name:'Prenseros',price:0,pc:0}]});stamp(c.m.weeks[c.m.weeks.length-1]);save()});
+  else c.m.weeks.push({id:uid(),start:v,end:e,e:{},t:[],tpl:null,cd:[],unit:last&&last.unit==='c'?'c':'k',cw:last?(+last.cw||0):0,cat:[],g:last?last.g.map(function(g){return{id:uid(),name:g.name,price:g.price,pc:g.pc||0}}):[{id:uid(),name:'Colinches',price:0,pc:0},{id:uid(),name:'Prenseros',price:0,pc:0}]});var nw=c.m.weeks[c.m.weeks.length-1],tp=w?null:wkTouch(c.m,nw,v);
+  if(tp){var lx=lastEnd(tp);if(lx&&lx.date===v)nw.from={date:lx.date,time:lx.time,wid:tp.id};empCarry(tp,nw)}
+  stamp(nw);save()});
+ var upH=function(){var h=$('wkh');if(h)h.innerHTML=wkHint(c.m,w,$('fs').value)};if($('fs')){$('fs').addEventListener('input',upH);$('fs').addEventListener('change',upH);upH()}
  D.dataset.auto=w?'0':'1'}
 function nameForm(title,label,ph,fn){ask(title,fld(label,'fn','type="text" placeholder="'+ph+'"'),'Crear',function(){var v=$('fn').value.trim();if(!v)return'Escribe un nombre.';var r=fn(v);if(r)return r;save()})}
 function conf(title,msg,fn){ask(title,'<p>'+msg+'</p>','Eliminar',function(){fn();save();cloudAfterForm()})}
@@ -2116,7 +2131,7 @@ document.addEventListener('click',function(ev){var t=ev.target.closest('[data-lg
   if(g==='out')logout();else if(g==='go')lgGo();
   else{lgMode=g;try{localStorage.setItem(MK,g)}catch(e){}lgPaint();$('lgIn').focus()}});
 $('login').addEventListener('keydown',function(ev){if(ev.key==='Enter'&&ev.target.id==='lgIn'){ev.preventDefault();lgGo()}});
-var APP_VERSION='v1.0.23';window.APP_VERSION=APP_VERSION;
+var APP_VERSION='v1.0.24';window.APP_VERSION=APP_VERSION;
 ['appVer','lgVer'].forEach(function(i){var e=$(i);if(e)e.textContent='Gestión de moliendas · '+APP_VERSION});
 try{document.title='La Molienda '+APP_VERSION;console.info('La Molienda',APP_VERSION)}catch(e){}
 /* Pedir al navegador que NO borre los datos locales al liberar espacio o reiniciar */
